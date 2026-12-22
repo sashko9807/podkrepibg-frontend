@@ -10,8 +10,8 @@ import {
   DonationResponse,
   StripeRefundResponse,
   SubscriptionPaymentInput,
-  CreateDonationPaymentInput,
-  DonationPaymentResponse,
+  ConfirmationTokenPaymentInput,
+  ConfirmedPaymentResponse,
   UserDonationInput,
 } from 'gql/donations'
 import { apiClient } from 'service/apiClient'
@@ -56,15 +56,19 @@ export function useCreateSubscriptionPayment() {
   })
 }
 
-export async function createDonationPayment(
+// The API links the donation to the logged in user from the access token
+export async function createPaymentFromConfirmationToken(
   mode: PaymentMode,
-  data: CreateDonationPaymentInput,
+  data: ConfirmationTokenPaymentInput,
   session: Session | null,
-): Promise<AxiosResponse<DonationPaymentResponse>> {
-  return await apiClient.post<CreateDonationPaymentInput, AxiosResponse<DonationPaymentResponse>>(
+): Promise<AxiosResponse<ConfirmedPaymentResponse>> {
+  return await apiClient.post<
+    ConfirmationTokenPaymentInput,
+    AxiosResponse<ConfirmedPaymentResponse>
+  >(
     mode === 'one-time'
-      ? endpoints.donation.createDonationPaymentIntent.url
-      : endpoints.donation.createDonationSubscription.url,
+      ? endpoints.donation.createPaymentIntentFromConfirmationToken.url
+      : endpoints.donation.createSubscriptionFromConfirmationToken.url,
     data,
     authConfig(session?.accessToken),
   )

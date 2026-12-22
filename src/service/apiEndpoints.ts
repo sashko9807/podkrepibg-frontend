@@ -153,11 +153,14 @@ export const endpoints = {
     createCheckoutSession: <Endpoint>{ url: '/stripe/create-checkout-session', method: 'POST' },
     createSubscriptionPayment: <Endpoint>{ url: '/stripe/create-subscription', method: 'POST' },
     createPaymentIntent: <Endpoint>{ url: '/stripe/payment-intent', method: 'POST' },
-    createDonationPaymentIntent: <Endpoint>{
-      url: '/stripe/donation/payment-intent',
+    createPaymentIntentFromConfirmationToken: <Endpoint>{
+      url: '/stripe/payment-intent/confirmation-token',
       method: 'POST',
     },
-    createDonationSubscription: <Endpoint>{ url: '/stripe/donation/subscription', method: 'POST' },
+    createSubscriptionFromConfirmationToken: <Endpoint>{
+      url: '/stripe/subscription/confirmation-token',
+      method: 'POST',
+    },
     createBankDonation: <Endpoint>{ url: '/donation/create-bank-payment', method: 'POST' },
     synchronizeWithPayment: (id: string) =>
       <Endpoint>{ url: `/donation/${id}/sync-with-payment`, method: 'PATCH' },

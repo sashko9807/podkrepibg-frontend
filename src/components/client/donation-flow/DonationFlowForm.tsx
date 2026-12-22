@@ -40,9 +40,8 @@ import { DonationType } from 'gql/donations.enums'
 import PaymentModeSelect from './steps/PaymentModeSelect'
 
 import { useCurrentPerson } from 'common/util/useCurrentPerson'
-import { confirmStripePayment } from './helpers/confirmStripeDonation'
+import { confirmStripePayment, getPaymentErrorMessage } from './helpers/confirmStripeDonation'
 
-import { StripeError } from '@stripe/stripe-js'
 import { DonationFormErrorList } from './common/DonationFormErrors'
 import { useIrisElements } from '@podkrepi-bg/react-irispay'
 import { useIrisPayment } from './hooks/useIrisPayment'
@@ -303,10 +302,7 @@ export function DonationFlowForm() {
             stripe,
             campaign,
             values,
-            {
-              type: person?.company ? DonationType.corporate : DonationType.donation,
-              personId: session?.user && person?.id ? person.id : undefined,
-            },
+            person?.company ? DonationType.corporate : DonationType.donation,
             session,
           )
           router.push(
@@ -318,7 +314,7 @@ export function DonationFlowForm() {
           setSubmitPaymentLoading(false)
           setPaymentError({
             type: 'invalid_request_error',
-            message: (error as StripeError).message ?? t('step.summary.alerts.error'),
+            message: getPaymentErrorMessage(error) ?? t('step.summary.alerts.error'),
           })
           return
         }

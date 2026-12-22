@@ -1,19 +1,34 @@
+import { isAxiosError } from 'axios'
+
 import { DonationFormData, DonationFormPaymentStatus, PaymentMode } from './types'
-import { createDonationPayment } from 'service/donation'
+import { createPaymentFromConfirmationToken } from 'service/donation'
 import { CampaignResponse } from 'gql/campaigns'
-import { CreateDonationPaymentInput, DonationPaymentResponse } from 'gql/donations'
+import { ConfirmedPaymentResponse } from 'gql/donations'
+import { DonationType } from 'gql/donations.enums'
 import { Stripe, StripeElements } from '@stripe/stripe-js'
 import { Session } from 'next-auth'
 import { stripeElementsOptions } from '../contexts/StripeElementsProvider'
+
+/**
+ * Card declines come from the API, with Stripe's explanation for the donor in the response.
+ * Anything else has no message that makes sense to a donor.
+ */
+export function getPaymentErrorMessage(error: unknown): string | undefined {
+  if (isAxiosError(error)) {
+    const message = error.response?.status === 402 ? error.response.data?.message : undefined
+    return typeof message === 'string' ? message : undefined
+  }
+  return (error as Error | undefined)?.message
+}
 
 export async function confirmStripePayment(
   elements: StripeElements,
   stripe: Stripe,
   campaign: CampaignResponse,
   values: DonationFormData,
-  donation: Pick<CreateDonationPaymentInput, 'type' | 'personId'>,
+  type: DonationType,
   session: Session | null,
-): Promise<Pick<DonationPaymentResponse, 'id' | 'status'>> {
+): Promise<Pick<ConfirmedPaymentResponse, 'id' | 'status'>> {
   // Make sure the wallet sheets (Apple Pay, Google Pay) show the final amount
   elements.update(stripeElementsOptions(values))
 
@@ -32,15 +47,14 @@ export async function confirmStripePayment(
   if (tokenError) throw tokenError
 
   // The API charges the amount from this request, validated against the campaign
-  const { data: payment } = await createDonationPayment(
+  const { data: payment } = await createPaymentFromConfirmationToken(
     values.mode as PaymentMode,
     {
       confirmationTokenId: confirmationToken.id,
       campaignId: campaign.id,
       amount: Math.round(values.finalAmount as number),
-      type: donation.type,
+      type,
       isAnonymous: values.isAnonymous,
-      personId: donation.personId,
     },
     session,
   )
